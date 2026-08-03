@@ -4,27 +4,6 @@
 #include "huecos.h"
 #include "procesos.h"
 
-void loguear_segmentos_proceso(t_proceso* proceso, t_log* logger) {//para probar
-
-    log_debug(logger,"----- SEGMENTOS DE PID %d -----",proceso->pid);
-
-    for(int i = 0; i < list_size(proceso->contexto->tabla_segmentos); i++) {
-        t_segmento* seg = list_get(proceso->contexto->tabla_segmentos, i);
-
-        log_debug(logger,"ID SEG:%d BASE:%u LIMITE:%u TAMAÑO:%u",seg->id_segmento,seg->base_global,seg->limite_global,seg->tamanio);
-    }
-}
-
-void loguear_tabla_segmentos(t_list* tabla,t_log* logger)
-{
-    for(int i = 0; i < list_size(tabla); i++)
-    {
-        t_segmento* seg = list_get(tabla, i);
-
-        log_info(logger,"SEG[%d] ID=%d BASE=%u LIMITE=%u",i,seg->id_segmento,seg->base_global,seg->limite_global);
-    }
-}
-
 int crear_segmento(int pid, int id_segmento, uint32_t tamano,t_log* logger,t_kernel_memory* km) {
     pthread_mutex_lock(&mutex_huecos);
 
@@ -63,13 +42,11 @@ int crear_segmento(int pid, int id_segmento, uint32_t tamano,t_log* logger,t_ker
     list_add(proceso->contexto->tabla_segmentos, segmento);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger," ## PID:  %d  - Segmento creado  %d  - Tamaño:  %u  ",pid,id_segmento,segmento->tamanio);
-    //loguear_tabla_segmentos(proceso->contexto->tabla_segmentos,logger);
-    loguear_segmentos_proceso(proceso, logger);//para probar
 
     return 1;
 }
 
-//busca al proceso,busca el seg por id en su tabla,guarda base y limite (dir logica?),elimina al seg de la tabla,agrega hueco libre
+
 int eliminar_segmento(int pid, int id_segmento, t_log* logger) {
     pthread_mutex_lock(&mutex_procesos);
     

@@ -7,7 +7,6 @@
 
 int crear_proceso(int pid);
 t_proceso* buscar_proceso(int pid);
-void finalizar_proceso(int pid);
 void iniciar_tabla_procesos(void);
 int eliminar_proceso(int pid, t_kernel_memory* km, t_log* logger);
 #endif 

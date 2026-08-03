@@ -5,9 +5,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "kernel_memory.h"
-/*
-fusionar_huecos();
-*/
 
 t_resultado_hueco agregar_hueco_libre(uint32_t base, uint32_t tamano);
 void agregar_hueco_ms(uint32_t base, uint32_t tamano,t_log* logger);
@@ -19,6 +16,5 @@ void quitar_y_liberar_hueco(int index);
 
 void vaciar_lista_de_huecos(t_log* logger);
 void consumir_hueco(t_hueco* hueco, uint32_t tamano);
-void loguear_huecos(t_log* logger);
 
 #endif 

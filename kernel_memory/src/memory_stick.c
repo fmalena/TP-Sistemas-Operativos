@@ -132,15 +132,6 @@ void agregar_posicion_ms(uint32_t base,uint32_t tamano,int ms_id,t_log* logger){
     ms_pos->limite_global = lim;
     pthread_mutex_lock(&mutex_lista_dir_global_ms);
     list_add(lista_dir_global_ms, ms_pos);
-    //****************log temp************
-    log_debug(logger, "=== Lista de Memory Sticks (%d en total) ===", list_size(lista_dir_global_ms));
-    for(int i = 0; i < list_size(lista_dir_global_ms); i++) {
-        t_ms_pos *ms = list_get(lista_dir_global_ms, i);
-        log_debug(logger, "  [%d] MS ID:%d | base global:%u | limite global:%u",
-                 i, ms->id, ms->base_global, ms->limite_global);
-    }
-    log_debug(logger, "==========================================");
-    //****************log temp**************
     pthread_mutex_unlock(&mutex_lista_dir_global_ms);
 }
 

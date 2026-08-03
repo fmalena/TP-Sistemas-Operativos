@@ -52,8 +52,6 @@ typedef struct {
 
     t_contexto* contexto;
 
-    //char* path_instrucciones;  ******LOS PATHS SE GUARDAN EN KM GLOBALMENTE
-
     bool suspendido;
 
 } t_proceso;
@@ -121,18 +119,4 @@ typedef struct {
     void* datos_bloque;
 } t_fragmento_memoria;
 
-
-/*
-typedef struct {
-
-    int bloque;
-
-    int pid;
-
-    int id_segmento;
-
-    uint32_t tamanio;
-
-} t_swap_segmento;
-*/
 #endif 

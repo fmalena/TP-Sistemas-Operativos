@@ -115,20 +115,21 @@ void* atender_conexion(void* arg) {
 
         switch (codigo_operacion) {
             case CPU_HANDSHAKE:
+            {
                 es_cpu = true;
                 int cpu_id = *(int *)list_get(paquete, 1);
                 log_debug(logger, "[Socket %d] Conexión con CPU ID:%d exitosa", socket_cliente,cpu_id);
                 log_info(logger," ## CPU  %d  Conectada ",cpu_id);
                 agregar_cpu_conectada(cpu_id, socket_cliente);
-                //envia los datos de los ms ya conectados antes que esta cpu
                 enviar_ms_a_cpu(socket_cliente,logger);
+
                 t_paquete *respuesta = crear_paquete(SEG_MAX_SIZE, crear_buffer());
                 agregar_a_paquete(respuesta, &km->segment_max_size, sizeof(int));
                 enviar_paquete(respuesta, socket_cliente, logger);
                 eliminar_paquete(respuesta);
-                
+               
                 break;
-
+            }
             case MEMORY_STICK_HANDSHAKE: 
             { 
                 int ms_id = *(int *)list_get(paquete, 1);
@@ -154,7 +155,6 @@ void* atender_conexion(void* arg) {
                 }
                 
                 agregar_hueco_ms(base_nuevo_ms, ms_tamano,logger);
-                loguear_huecos(logger);
                 agregar_posicion_ms(base_nuevo_ms,ms_tamano,ms_id,logger);
                 avisar_cpus_conectadas(ms_id,ms_puerto,ms_ip,logger,base_nuevo_ms,ms_tamano); 
 
@@ -162,25 +162,24 @@ void* atender_conexion(void* arg) {
                 log_debug(logger, "Memoria total disponible: %u bytes", memoria_total);
                 pthread_mutex_unlock(&mutex_memoria_total);
 
-                //AVISO A KS QUE HAY MAS MEMORIA DISPONIBLE:
                 t_paquete *respuesta = crear_paquete(AUMENTO_DE_MEMORIA, crear_buffer());
                 enviar_paquete(respuesta,km->socket_kernel_scheduler, logger);
                 eliminar_paquete(respuesta);
-                 break;                      
+                break;                      
             }
 
             case KERNEL_SCHEDULER_HANDSHAKE:
-            
+            {
                 log_info(logger, " ##  Kernel Scheduler Conectado  -  FD del socekt :  %d  ", socket_cliente);
                 km->socket_kernel_scheduler = socket_cliente;
                 // CODIGO KERNEL SCHEDULER
-                 break; 
-
+                break; 
+            }
             case SWAP_HANDSHAKE: 
-                log_debug(logger, "[Socket %d] Operación SWAP recibida", socket_cliente);
+            {   log_debug(logger, "[Socket %d] Operación SWAP recibida", socket_cliente);
                 // CODIGO SWAP
                 break;
-
+            } 
             case CREACION_DE_PROCESO:
             {
                 int pid_nuevo = *(int*) list_get(paquete, 1);
@@ -280,10 +279,10 @@ void* atender_conexion(void* arg) {
                     enviar_paquete(error, socket_cliente, logger);
                     eliminar_paquete(error);
                 }
-            }  
-            break;
+                break;
+            }     
         
-           case ESCRITURA_DE_DATOS: 
+            case ESCRITURA_DE_DATOS: 
             { 
                 int pid_recibido  = *(int*) list_get(paquete, 1);
                 uint32_t direccion_fisica_global = *(uint32_t*) list_get(paquete, 2);
@@ -305,8 +304,9 @@ void* atender_conexion(void* arg) {
                 agregar_a_paquete(confirmacion, &pid_recibido, sizeof(int));
                 enviar_paquete(confirmacion, km->socket_kernel_scheduler, logger);
                 eliminar_paquete(confirmacion);      
+                break;
             }
-            break;
+            
             case LECTURA_DE_DATOS: 
             {   
                 int pid_recibido = *(int*) list_get(paquete, 1);             
@@ -336,8 +336,9 @@ void* atender_conexion(void* arg) {
                 } else {
                     log_error(logger, "Error de segmentación en dirección global: %u", direccion_fisica_global);
                 }
+                break;
             }
-            break;
+           
             case FINALIZAR_PROCESO: 
             {
                 int pid_recibido = *(int *)list_get(paquete, 1);
@@ -346,63 +347,66 @@ void* atender_conexion(void* arg) {
                 t_paquete *respuesta = crear_paquete(AUMENTO_DE_MEMORIA, crear_buffer());
                 enviar_paquete(respuesta,km->socket_kernel_scheduler, logger);
                 eliminar_paquete(respuesta);
+                break;
             }
-            break;
+            
 
-          case SWAP_REQUEST: {
-            swap_block_size = *(int*)list_get(paquete, 1);
-            int tamanio_total = *(int*)list_get(paquete, 2);
-            km_socket_swap = socket_cliente; 
-            
-            int total_bloques = tamanio_total / swap_block_size;
-            int bytes_bitmap = (total_bloques + 7) / 8; 
-            
-            void* puntero_bitmap = malloc(bytes_bitmap);
-            memset(puntero_bitmap, 0, bytes_bitmap);
-            bitmap_swap = bitarray_create_with_mode(puntero_bitmap, bytes_bitmap, LSB_FIRST);
-            
-            log_debug(logger, "SWAP configurado: %d bloques de %d bytes", total_bloques, swap_block_size);
-            free(datos);
-            list_destroy_and_destroy_elements(paquete, free);
-            return NULL;
-
-        }
-
-        case SUSPENSION_DE_PROCESO: {
-            int pid_a_suspender = *(int*)list_get(paquete, 1);
-            
-            int rta = suspender_proceso_memoria(pid_a_suspender, km, logger);
-            
-            if (rta == 1) {
-                t_paquete* resp = crear_paquete(SUSPENSION_OK, crear_buffer());
-                agregar_a_paquete(resp, &pid_a_suspender, sizeof(int));
-                enviar_paquete(resp, km->socket_kernel_scheduler, logger);
-                eliminar_paquete(resp);
+            case SWAP_REQUEST: 
+            {
+                swap_block_size = *(int*)list_get(paquete, 1);
+                int tamanio_total = *(int*)list_get(paquete, 2);
+                km_socket_swap = socket_cliente; 
+                
+                int total_bloques = tamanio_total / swap_block_size;
+                int bytes_bitmap = (total_bloques + 7) / 8; 
+                
+                void* puntero_bitmap = malloc(bytes_bitmap);
+                memset(puntero_bitmap, 0, bytes_bitmap);
+                bitmap_swap = bitarray_create_with_mode(puntero_bitmap, bytes_bitmap, LSB_FIRST);
+                
+                log_debug(logger, "SWAP configurado: %d bloques de %d bytes", total_bloques, swap_block_size);
+                free(datos);
+                list_destroy_and_destroy_elements(paquete, free);
+                return NULL;
             }
-            break;
-        }
 
-        case DESUSPENSION_DE_PROCESO: {
-            int pid_a_desuspender = *(int*)list_get(paquete, 1);
-            
-            int rta = desuspender_proceso_memoria(pid_a_desuspender, km, logger);
-            
-            if (rta == 1) {
-                // todo cupo y se trajo desde el SWAP a la RAM
-                t_paquete* resp = crear_paquete(DESUSPENSION_OK, crear_buffer());
-                agregar_a_paquete(resp, &pid_a_desuspender, sizeof(int));
-                enviar_paquete(resp, km->socket_kernel_scheduler, logger);
-                eliminar_paquete(resp);
-            } else if (rta == 0) {
-                // fallo por falta de espacio contiguo. El proceso SIGUE SUSPENDIDO en disco.
-                //avisar al Kernel Scheduler para que ignore a este PID por ahora.
-                t_paquete* resp = crear_paquete(DESUSPENSION_ERROR, crear_buffer());
-                agregar_a_paquete(resp, &pid_a_desuspender, sizeof(int));
-                enviar_paquete(resp, km->socket_kernel_scheduler, logger);
-                eliminar_paquete(resp);
+            case SUSPENSION_DE_PROCESO: 
+            {
+                int pid_a_suspender = *(int*)list_get(paquete, 1);
+                
+                int rta = suspender_proceso_memoria(pid_a_suspender, km, logger);
+                
+                if (rta == 1) {
+                    t_paquete* resp = crear_paquete(SUSPENSION_OK, crear_buffer());
+                    agregar_a_paquete(resp, &pid_a_suspender, sizeof(int));
+                    enviar_paquete(resp, km->socket_kernel_scheduler, logger);
+                    eliminar_paquete(resp);
+                }
+                break;
             }
-            break;
-        }
+
+            case DESUSPENSION_DE_PROCESO: 
+            {
+                int pid_a_desuspender = *(int*)list_get(paquete, 1);
+                
+                int rta = desuspender_proceso_memoria(pid_a_desuspender, km, logger);
+                
+                if (rta == 1) {
+                    t_paquete* resp = crear_paquete(DESUSPENSION_OK, crear_buffer());
+                    agregar_a_paquete(resp, &pid_a_desuspender, sizeof(int));
+                    enviar_paquete(resp, km->socket_kernel_scheduler, logger);
+                    eliminar_paquete(resp);
+                } else if (rta == 0) {
+                    // fallo por falta de espacio contiguo. El proceso SIGUE SUSPENDIDO en disco.
+                    //avisar al Kernel Scheduler para que ignore a este PID por ahora.
+                    t_paquete* resp = crear_paquete(DESUSPENSION_ERROR, crear_buffer());
+                    agregar_a_paquete(resp, &pid_a_desuspender, sizeof(int));
+                    enviar_paquete(resp, km->socket_kernel_scheduler, logger);
+                    eliminar_paquete(resp);
+                }
+                break;
+            }
+
             case ELIMINACION_DE_SEGMENTO: 
             {
                 int pid_recibido = *(int *)list_get(paquete, 1);
@@ -420,8 +424,9 @@ void* atender_conexion(void* arg) {
                     enviar_paquete(resp, km->socket_kernel_scheduler, logger);
                     eliminar_paquete(resp);
                 }
+                break;
             }
-            break;
+            
             case CREACION_DE_SEGMENTO: 
             {   
                 int pid_recibido = *(int *)list_get(paquete, 1);
@@ -434,9 +439,9 @@ void* atender_conexion(void* arg) {
                 agregar_a_paquete(resp,&pid_recibido, sizeof(int));
                 enviar_paquete(resp, km->socket_kernel_scheduler, logger);
                 eliminar_paquete(resp);
-
-             }
-             break;
+                break;
+            }
+             
             case ACTUALIZAR_CONTEXTO:
             {
                 int pid = *(int*)list_get(paquete, 1);
@@ -453,9 +458,9 @@ void* atender_conexion(void* arg) {
                 registros_nuevos.SI  = *(uint32_t*)list_get(paquete, 11);
                 registros_nuevos.DI  = *(uint32_t*)list_get(paquete, 12);
                 actualizar_contexto(pid, &registros_nuevos,logger);
-    
+                break;
             }
-            break;
+            
             case CPUS_DESALOJADAS:
             {
                 int pid = *(int*) list_get(paquete, 1);
@@ -477,23 +482,25 @@ void* atender_conexion(void* arg) {
                     enviar_paquete(resp, km->socket_kernel_scheduler, logger);
                     eliminar_paquete(resp);
                 }
-                
+                break; 
             }
-            break;
-            case IO_OK: {//agrego para que hilo dispatcher de ms maneje la comunicacion entre los hilos de km y los ms conectados
+            
+            case IO_OK: 
+            {
                 log_debug(logger, "Dispatcher: Recibido IO_OK del socket %d", socket_cliente);
                 
-                // Identificamos a qué MS pertenece este socket
                 t_ms_info* ms = buscar_ms_por_socket(socket_cliente);
                 
                 pthread_mutex_lock(&ms->mutex_socket);
                 ms->ultimo_codigo_op = IO_OK;
                 ms->respuesta_lista = true;
-                pthread_cond_signal(&ms->cond_respuesta); // Despertamos al hilo que ejecutó enviar_fragmentos
+                pthread_cond_signal(&ms->cond_respuesta);
                 pthread_mutex_unlock(&ms->mutex_socket);
                 break;
             }
-            case DATOS_LEIDOS: {
+
+            case DATOS_LEIDOS: 
+            {
                 log_debug(logger, "Dispatcher: Recibidos datos de lectura del socket %d", socket_cliente);
 
                 t_ms_info* ms = buscar_ms_por_socket(socket_cliente);
@@ -513,19 +520,21 @@ void* atender_conexion(void* arg) {
                 }
 
                 ms->respuesta_lista = true;
-                pthread_cond_signal(&ms->cond_respuesta); // Despertamos a enviar_fragmentos_lectura
+                pthread_cond_signal(&ms->cond_respuesta);
                 pthread_mutex_unlock(&ms->mutex_socket);
                 break;
             }
+
              case ERROR_OPERACION:
             {  
                 log_info(logger, "[Socket %d] Error en operación de lectura/escritura en Memory Stick recibida", socket_cliente);
+                break;
             }
-            break;
             
-        default:
-          log_error(logger, "[Socket %d] Código de operación desconocido: %d", socket_cliente, codigo_operacion);
-          break;
+            
+            default:
+            log_error(logger, "[Socket %d] Código de operación desconocido: %d", socket_cliente, codigo_operacion);
+            break;
         }
         list_destroy_and_destroy_elements(paquete, free);
     }

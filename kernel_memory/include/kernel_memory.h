@@ -28,8 +28,8 @@ typedef struct {
     int compaction_delay;
     char* scripts_basePath;
     char* puerto_escucha;
-    t_dictionary* paths_por_pid;//
-    int socket_kernel_scheduler; //***PREGUNTAR SI QUEDA ACÁ O DEBERÍA MOVERLO A UN NUEVO STRUCT?
+    t_dictionary* paths_por_pid;
+    int socket_kernel_scheduler; 
 } t_kernel_memory;
 
 typedef struct {

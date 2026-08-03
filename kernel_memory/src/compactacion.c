@@ -5,13 +5,7 @@
 #include "memory_stick.h"
 #include "conexiones.h"
 #include "segmentos.h"
-//queda para ver desuspension de procesos en case DESUSPENSION_DE_PROCESO
-void avisar_compactacion(t_kernel_memory* km, t_log* logger) {
-    log_debug(logger, "## Solicitando compactación al Kernel Scheduler");
-    t_paquete* aviso = crear_paquete(INICIAR_COMPACTACION, crear_buffer());
-    enviar_paquete(aviso, km->socket_kernel_scheduler, logger);
-    eliminar_paquete(aviso);
-}
+
 void Avisar_Compactacion_Ks(t_kernel_memory* km, t_log* logger,uint32_t tamano,int pid, int id_segmento) {
     log_debug(logger, "## Solicitando compactación al Kernel Scheduler");
     t_paquete* aviso = crear_paquete(INICIAR_COMPACTACION, crear_buffer());
@@ -29,7 +23,7 @@ bool ordenar_por_base_global(void* a, void* b) {
 }
 
     t_list* obtener_lista_temp_ord(t_list* lista_segmentos_temp, t_log* logger) {
-    // 1. Acceder al diccionario de procesos (Fuente de verdad)
+  
     pthread_mutex_lock(&mutex_procesos);
     t_list* lista_procesos = dictionary_elements(procesos); 
     pthread_mutex_unlock(&mutex_procesos);
@@ -37,7 +31,6 @@ bool ordenar_por_base_global(void* a, void* b) {
     for (int i = 0; i < list_size(lista_procesos); i++) {
         t_proceso* proceso = list_get(lista_procesos, i);
         
-        // 2. Acceder a la tabla de segmentos a través del contexto del proceso
         t_list* tabla_seg = proceso->contexto->tabla_segmentos;
 
         for (int j = 0; j < list_size(tabla_seg); j++) {
@@ -50,56 +43,15 @@ bool ordenar_por_base_global(void* a, void* b) {
     }
     list_destroy(lista_procesos);
 
-    log_debug(logger, "[COMPACTACIÓN] Segmentos totales cargados: %d", list_size(lista_segmentos_temp));
-
-
     if (list_size(lista_segmentos_temp) > 1) {
         list_sort(lista_segmentos_temp, ordenar_por_base_global);
-        log_debug(logger, "[COMPACTACIÓN] Lista de segmentos ordenada con éxito.");
     }
 
     return lista_segmentos_temp;
 }
 
-void loguear_tablas_segmentos(t_log* logger)
-{
-    pthread_mutex_lock(&mutex_procesos);
-
-    t_list* claves = dictionary_keys(procesos);
-
-    for (int i = 0; i < list_size(claves); i++) {
-
-        char* key = list_get(claves, i);
-        t_proceso* proceso = dictionary_get(procesos, key);
-
-        log_debug(logger, "===== PID %d =====", proceso->pid);
-
-        t_list* tabla = proceso->contexto->tabla_segmentos;
-
-        for (int j = 0; j < list_size(tabla); j++) {
-
-            t_segmento* seg = list_get(tabla, j);
-
-            log_debug(logger,
-                "SEG %d | Base:%u | Limite:%u | Tamaño:%u | Swap:%s",
-                seg->id_segmento,
-                seg->base_global,
-                seg->limite_global,
-                seg->tamanio,
-                seg->en_swap ? "SI" : "NO");
-        }
-    }
-
-    list_destroy(claves);
-    pthread_mutex_unlock(&mutex_procesos);
-}
-
 int iniciar_compactacion(t_log* logger,t_kernel_memory* km,int pid, int id_segmento, uint32_t tamano) {
-    log_debug(logger, "== [COMPACTACIÓN] Solicitud de inicio de compactación recibida ==");
-    log_debug(logger, "=== ANTES DE COMPACTAR ===");
-    loguear_tablas_segmentos(logger);
-    loguear_huecos(logger);
-    //usleep(km->compaction_delay * 1000); 
+    
     t_list* lista_ordenada = obtener_lista_temp_ord(list_create(), logger);
 
     uint32_t proxima_base_libre = 0;
@@ -149,12 +101,7 @@ int iniciar_compactacion(t_log* logger,t_kernel_memory* km,int pid, int id_segme
     }
 
     list_destroy(lista_ordenada);
-    //en caso de compactar es con el objetivo de crear el segmento sino ni se compactaría
     crear_segmento(pid, id_segmento,tamano,logger,km);
-    log_debug(logger, "== [COMPACTACIÓN] Proceso finalizado de forma exitosa ==");
-    log_debug(logger, "=== DESPUÉS DE COMPACTAR ===");
-    loguear_tablas_segmentos(logger);
-    loguear_huecos(logger);
-    //usleep(km->compaction_delay * 1000); 
+
     return 1;
 }

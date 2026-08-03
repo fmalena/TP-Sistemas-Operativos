@@ -167,13 +167,3 @@ void vaciar_lista_de_huecos(t_log* logger) {
     pthread_mutex_unlock(&mutex_huecos);
     log_debug(logger, "[COMPACTACIÓN] Lista de huecos liberada y vaciada por completo para compactar.");
 }
-
-void loguear_huecos(t_log* logger)
-{
-    log_debug(logger, "========= LISTA DE HUECOS ==========");
-    for(int i = 0; i < list_size(lista_huecos_libres); i++)
-    {
-        t_hueco* hueco = list_get(lista_huecos_libres, i);
-        log_debug(logger,"Hueco[%d] Base:%u Limite:%u Tamaño:%u",i,hueco->base,hueco->limite,hueco->tamano);
-    }
-} 
